@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>❤️ Dating App ❤️</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg1: linear-gradient(135deg,#ffafbd 0%, #ffc3a0 100%);
+      --card: rgba(255,255,255,0.95);
+      --accent: #ff5c8a;
+      --muted: #6b6b6b;
+      --glow: 0 6px 18px rgba(255,92,138,0.25);
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, Arial;}
+    body{background:var(--bg1);display:flex;align-items:center;justify-content:center;padding:20px;}
+    .app{width:100%;max-width:1000px;min-height:680px;border-radius:20px;background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));box-shadow:var(--glow); overflow:hidden; display:grid; grid-template-columns: 1fr 380px;}
+    .left{padding:20px;display:flex;flex-direction:column;gap:16px;}
+    .right{padding:20px;border-left:1px solid rgba(255,255,255,0.6);background:linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.75));display:flex;flex-direction:column;gap:12px;}
+    .card{background:var(--card); padding:12px; border-radius:14px; box-shadow:0 6px 18px rgba(0,0,0,0.06);}
+    .user-row{display:flex;gap:12px;align-items:center;padding:8px;border-radius:10px;cursor:pointer;}
+    .emoji-circle{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--card);box-shadow:0 6px 14px rgba(0,0,0,0.08);position:relative; cursor:pointer; transition:transform .12s ease;}
+    .emoji-circle:hover{ transform:translateY(-6px); box-shadow:0 16px 30px rgba(0,0,0,0.12); }
+    .dot{position:absolute;right:6px;bottom:6px;width:12px;height:12px;border-radius:50%;border:2px solid white;}
+    .btn{padding:8px 12px;border-radius:10px;background:linear-gradient(90deg,#ff9a9e,#ff5c8a);color:white;border:none;cursor:pointer;}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(255,92,138,0.16);}
+    .muted{color:var(--muted);font-size:13px;}
+    .list{display:flex;flex-direction:column;gap:10px;overflow:auto;padding-right:6px;max-height:420px;}
+    .search input{flex:1;padding:12px 14px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);box-shadow:inset 0 2px 6px rgba(0,0,0,0.03);font-size:15px;}
+    .bottom-nav{position:sticky; bottom:0; display:flex; gap:8px; justify-content:space-around; padding:10px 0; border-top:1px solid rgba(0,0,0,0.03); background:transparent;}
+    .nav-btn{flex:1;text-align:center;padding:10px;border-radius:12px; cursor:pointer; font-weight:600;}
+    .nav-btn.active{background:linear-gradient(90deg,#ff9a9e,#ff5c8a); color:white; box-shadow:var(--glow);}
+    .messages{flex:1; overflow:auto; padding:8px; display:flex; flex-direction:column; gap:8px;}
+    .msg-input{display:flex; gap:8px; align-items:center;}
+    .msg-input input{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(0,0,0,0.06);}
+    .video-local, .video-remote { width:100%; max-height:240px; background:#000; border-radius:8px; }
+    .call-controls { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;}
+    @media(max-width:920px){ .app{grid-template-columns:1fr;} .right{display:none;} }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="left">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <h2 style="margin:0;">Dating App</h2>
+          <div class="muted">Find someone who sparks ✨</div>
+        </div>
+        <div class="muted">💘</div>
+      </div>
+
+      <!-- AUTH UI -->
+      <div id="auth-card" class="card">
+        <div id="auth-forms">
+          <div id="signup-form">
+            <h3 style="margin:0 0 8px 0;">Sign up</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <input id="signup-email" placeholder="Email" />
+              <input id="signup-password" type="password" placeholder="Password (min 6)" />
+              <button class="btn" id="signup-btn">Create account</button>
+              <div class="muted">Already have an account? <a href="#" id="show-login">Log in</a></div>
+              <div id="signup-error" class="muted" style="color:#b00020"></div>
+            </div>
+          </div>
+          <div id="login-form" style="display:none;">
+            <h3 style="margin:0 0 8px 0;">Log in</h3>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <input id="login-email" placeholder="Email" />
+              <input id="login-password" type="password" placeholder="Password" />
+              <button class="btn" id="login-btn">Log in</button>
+              <div class="muted">New here? <a href="#" id="show-signup">Create account</a></div>
+              <div id="login-error" class="muted" style="color:#b00020"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main content area -->
+      <div id="main-ui" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h3 style="margin:0;">People Nearby</h3>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <div id="plus-open" class="btn" title="Show all online users">Online</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;" class="search">
+            <input id="search-input" placeholder="Search users by name..." />
+            <button class="btn ghost" id="search-btn">Search</button>
+          </div>
+        </div>
+
+        <div class="card" style="min-height:200px;">
+          <h4 style="margin:0 0 8px 0;">Discover</h4>
+          <div id="discover-list" class="list">
+            <div class="muted">Use the search to find users. Or click the Online button to view online users.</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:12px;">
+          <div style="flex:1" class="card">
+            <h4 style="margin:0 0 8px 0;">Quick Chats</h4>
+            <div id="quick-chats" class="list">
+              <div class="muted">Your recent chats will appear here.</div>
+            </div>
+          </div>
+          <div style="width:240px" class="card">
+            <h4 style="margin:0 0 8px 0;">Friends</h4>
+            <div id="friends-mini" class="list">
+              <div class="muted">Your friends appear here for quick access.</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="muted">Logged in as <span id="me-email" style="font-weight:600"></span></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn ghost" id="go-profile">Profile</button>
+            <button class="btn" id="logout-btn">Log out</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="bottom-nav" class="bottom-nav" style="display:none;">
+        <div id="nav-home" class="nav-btn active">🏠 Home</div>
+        <div id="nav-messages" class="nav-btn">💬 Messages</div>
+        <div id="nav-friends" class="nav-btn">👥 Friends</div>
+        <div id="nav-profile" class="nav-btn">👤 Profile</div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div class="right">
+      <div id="right-content">
+        <div id="home-panel" class="card">
+          <h3 style="margin:0 0 8px 0;">Welcome</h3>
+          <div class="muted">Select a chat, friend, or edit your profile.</div>
+        </div>
+
+        <div id="messages-panel" class="card" style="display:none;">
+          <h3 style="margin:0 0 8px 0;">Messages</h3>
+          <div id="messages-list" class="list">
+            <div class="muted">No chats yet.</div>
+          </div>
+        </div>
+
+        <div id="chat-panel" class="card" style="display:none;flex-direction:column;height:520px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div id="chat-with" style="font-weight:700;">Chat</div>
+              <div class="muted" id="chat-with-sub"></div>
+            </div>
+            <div>
+              <button class="btn ghost" id="block-btn">Block</button>
+            </div>
+          </div>
+          <div class="messages" id="chat-messages" style="margin-top:10px;"></div>
+          <div class="msg-input">
+            <input id="chat-input" placeholder="Type a message..." />
+            <button class="btn" id="send-msg">Send</button>
+          </div>
+          <!-- Call UI -->
+          <div style="margin-top:10px;">
+            <div class="call-controls">
+              <button class="btn" id="start-audio-btn">Start Audio Call</button>
+              <button class="btn" id="start-video-btn">Start Video Call</button>
+              <button class="btn ghost" id="hangup-btn" style="display:none;">Hang Up</button>
+            </div>
+            <div style="margin-top:8px;">
+              <video id="localVideo" class="video-local" autoplay muted playsinline style="display:none;"></video>
+              <video id="remoteVideo" class="video-remote" autoplay playsinline style="display:none;"></video>
+            </div>
+          </div>
+        </div>
+
+        <div id="friends-panel" class="card" style="display:none;">
+          <h3 style="margin:0 0 8px 0;">Friends</h3>
+          <div id="friends-list" class="list">
+            <div class="muted">You have no friends yet.</div>
+          </div>
+        </div>
+
+        <div id="profile-panel" class="card" style="display:none;">
+          <h3 style="margin:0 0 8px 0;">Your profile</h3>
+          <div style="display:flex;gap:12px;">
+            <div>
+              <div id="my-emoji" class="emoji-circle" style="font-size:28px">😊</div>
+            </div>
+            <div style="flex:1;">
+              <input id="profile-name" placeholder="Display name" />
+              <textarea id="profile-bio" placeholder="Bio" rows="3" style="width:100%;margin-top:8px;border-radius:8px;padding:8px;"></textarea>
+              <div style="margin-top:8px;">
+                <button class="btn" id="save-profile">Save</button>
+                <button class="btn ghost" id="show-emoji-picker">Change emoji</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="emoji-picker" style="display:none;margin-top:12px;">
+            <div class="emoji-grid" id="emoji-grid"></div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4 style="margin:0 0 6px 0;">Blocked users</h4>
+            <div id="blocked-list" class="list">
+              <div class="muted">No one blocked.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: all online users -->
+  <div id="modal" style="position:fixed;left:0;top:0;width:100%;height:100%;display:none;align-items:center;justify-content:center;">
+    <div style="background:rgba(0,0,0,0.4);position:absolute;inset:0;"></div>
+    <div style="position:relative;z-index:2;width:94%;max-width:640px;border-radius:12px;padding:16px;background:linear-gradient(180deg,#fff0f6,#fff);box-shadow:var(--glow);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0">Online Users</h3>
+        <button class="btn ghost" id="close-modal">Close</button>
+      </div>
+      <div id="modal-list" class="list" style="margin-top:12px;max-height:420px;overflow:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Firebase + App Logic (modular SDK). This includes your firebaseConfig. -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, set, get, child, onValue, update, push, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+    // ---------------- FIREBASE CONFIG (your values) ----------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyB2UtE7NLkErVOOB0WqjF2c3cZxEDF3AVU",
+      authDomain: "dating-app-a4f6f.firebaseapp.com",
+      databaseURL: "https://dating-app-a4f6f-default-rtdb.firebaseio.com",
+      projectId: "dating-app-a4f6f",
+      storageBucket: "dating-app-a4f6f.firebasestorage.app",
+      messagingSenderId: "753470110495",
+      appId: "1:753470110495:web:bca4d6942cc86d25b08e2a"
+    };
+    // --------------------------------------------------------------
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    // make globals for older code compatibility
+    window.firebaseAuth = auth;
+    window.firebaseDb = db;
+
+    // ---------------- DOM refs ----------------
+    const $ = id => document.getElementById(id);
+    const signupBtn = $('signup-btn');
+    const loginBtn = $('login-btn');
+    const showLogin = $('show-login');
+    const showSignup = $('show-signup');
+    const signupError = $('signup-error');
+    const loginError = $('login-error');
+    const authCard = $('auth-card');
+    const mainUi = $('main-ui');
+    const bottomNav = $('bottom-nav');
+    const meEmail = $('me-email');
+    const logoutBtn = $('logout-btn');
+    const goProfile = $('go-profile');
+
+    const topVerticalList = $('top-vertical-list');
+    const plusOpen = $('plus-open');
+    const modal = $('modal');
+    const modalList = $('modal-list');
+    const closeModal = $('close-modal');
+
+    const searchInput = $('search-input');
+    const searchBtn = $('search-btn');
+    const discoverList = $('discover-list');
+
+    const quickChats = $('quick-chats');
+    const friendsMini = $('friends-mini');
+
+    const navHome = $('nav-home');
+    const navMessages = $('nav-messages');
+    const navFriends = $('nav-friends');
+    const navProfile = $('nav-profile');
+
+    const homePanel = $('home-panel');
+    const messagesPanel = $('messages-panel');
+    const messagesList = $('messages-list');
+    const chatPanel = $('chat-panel');
+    const chatWith = $('chat-with');
+    const chatWithSub = $('chat-with-sub');
+    const chatMessages = $('chat-messages');
+    const chatInput = $('chat-input');
+    const sendMsg = $('send-msg');
+    const blockBtn = $('block-btn');
+
+    const friendsPanel = $('friends-panel');
+    const friendsList = $('friends-list');
+
+    const profilePanel = $('profile-panel');
+    const profileName = $('profile-name');
+    const profileBio = $('profile-bio');
+    const myEmoji = $('my-emoji');
+    const saveProfile = $('save-profile');
+    const showEmojiPicker = $('show-emoji-picker');
+    const emojiPicker = $('emoji-picker');
+    const emojiGrid = $('emoji-grid');
+    const blockedList = $('blocked-list');
+
+    const modalOpenBtn = $('plus-open');
+
+    // Call related elements
+    const startAudioBtn = $('start-audio-btn');
+    const startVideoBtn = $('start-video-btn');
+    const hangupBtn = $('hangup-btn');
+    const localVideoEl = $('localVideo');
+    const remoteVideoEl = $('remoteVideo');
+
+    // emoji set
+    const EMOJIS = ['🔥','😢','😁','😘','😜','😂','♥️','😎','🤟','🤞','💋','👀','👩‍🎤','🕺','🦸‍♂️','🧚‍♀️','🧑‍🚀','💑','👫','💃','🎤','🌹','🥰','✨','😊','😇','😍'];
+
+    // state
+    let me = null;
+    let usersCache = {};
+    let chatWithUser = null;
+    let chatListenRef = null;
+
+    // WebRTC state
+    let pc = null;
+    let localStream = null;
+    let remoteStream = null;
+    let currentCallRef = null;
+    let currentCallId = null;
+
+    // ---------------- Utilities ----------------
+    function ensureFirebase(){ if (!auth || !db) throw new Error('Firebase not initialized'); }
+
+    // ---------- AUTH ----------
+    document.getElementById('signup-btn').addEventListener('click', async ()=>{
+      const email = document.getElementById('signup-email').value.trim();
+      const pass = document.getElementById('signup-password').value;
+      if (!email || pass.length < 6) { alert('Provide valid email and password (min 6)'); return; }
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, email, pass);
+        const uid = cred.user.uid;
+        await set(ref(db, 'users/' + uid), { email, name: email.split('@')[0], bio:'Hey there! I use Dating App.', emoji:'😊', online:true, createdAt: Date.now() });
+        await set(ref(db, 'presence/' + uid), true);
+        alert('Account created. You are signed in.');
+      } catch (err) { alert(err.message); }
+    });
+
+    document.getElementById('login-btn').addEventListener('click', async ()=>{
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-password').value;
+      if (!email || !pass) { alert('Enter email and password'); return; }
+      try { await signInWithEmailAndPassword(auth, email, pass); } catch (err) { alert(err.message); }
+    });
+
+    logoutBtn.addEventListener('click', async ()=>{
+      try {
+        if (me && me.uid) {
+          await update(ref(db, `presence/${me.uid}`), false);
+          await update(ref(db, `users/${me.uid}`), { online:false });
+        }
+        await signOut(auth);
+      } catch (e){ console.error(e); }
+    });
+
+    // onAuthStateChanged
+    onAuthStateChanged(auth, async user => {
+      if (user) {
+        me = { uid: user.uid, email: user.email };
+        authCard.style.display = 'none';
+        mainUi.style.display = 'block';
+        bottomNav.style.display = 'flex';
+        meEmail.textContent = user.email;
+        // mark online
+        await set(ref(db, 'presence/' + me.uid), true);
+        await update(ref(db, 'users/' + me.uid), { online:true });
+        // load profile
+        const snap = await get(ref(db, 'users/' + me.uid));
+        if (snap.exists()) me = {...me, ...snap.val()};
+        populateProfileUI();
+        attachRealtimeListeners();
+        await refreshTopOnline();
+        loadQuickChats();
+        loadFriendsMini();
+        loadMessagesList();
+      } else {
+        me = null;
+        resetUIToAuth();
+      }
+    });
+
+    function resetUIToAuth(){
+      authCard.style.display = 'block';
+      mainUi.style.display = 'none';
+      bottomNav.style.display = 'none';
+      homePanel.style.display='block';
+      messagesPanel.style.display='none';
+      chatPanel.style.display='none';
+      friendsPanel.style.display='none';
+      profilePanel.style.display='none';
+    }
+
+    // ---------- Realtime listeners & caching ----------
+    let usersRefListener = null;
+    function attachRealtimeListeners(){
+      usersRefListener = ref(db, 'users');
+      onValue(usersRefListener, snapshot=>{
+        usersCache = snapshot.val() || {};
+        refreshTopOnline();
+      });
+      onValue(ref(db, 'presence'), snap=>{
+        refreshTopOnline();
+      });
+    }
+
+    // ---------- TOP ONLINE & modal ----------
+    async function refreshTopOnline(){
+      if (!me) return;
+      const presSnap = await get(ref(db, 'presence'));
+      const pres = presSnap.val() || {};
+      const onlineUids = Object.keys(pres).filter(uid => pres[uid] === true && uid !== me.uid);
+      const toShow = onlineUids.slice(0,5);
+      // build modal list & main UI lists
+      const modalListEl = $('modal-list');
+      modalListEl.innerHTML = '';
+      for (const uid of onlineUids) {
+        const p = usersCache[uid] || {};
+        modalListEl.appendChild(makeUserRow(uid, p, true));
+      }
+      // also update discover if empty
+      if (discoverList.children.length===0) renderDiscover(Object.keys(usersCache).filter(uid=>uid!==me.uid).slice(0,30));
+    }
+
+    closeModal.addEventListener('click', ()=> modal.style.display='none');
+    plusOpen.addEventListener('click', ()=> modal.style.display='flex');
+
+    // make user row with Call buttons
+    function makeUserRow(uid, profile={}, showAddFriend=false){
+      const div = document.createElement('div'); div.className='user-row';
+      const emoji = document.createElement('div'); emoji.className='emoji-circle'; emoji.textContent = profile.emoji || '😊';
+      const dot = document.createElement('div'); dot.className='dot'; dot.style.background = (profile.online ? '#28c76f' : '#bbb'); emoji.appendChild(dot);
+      const meta = document.createElement('div'); meta.style.flex='1';
+      const name = document.createElement('div'); name.style.fontWeight = 600; name.textContent = profile.name || 'Unknown';
+      const sub = document.createElement('div'); sub.className='muted'; sub.textContent = profile.bio ? profile.bio.slice(0,60) : profile.email || '';
+      meta.appendChild(name); meta.appendChild(sub);
+      const actions = document.createElement('div'); actions.style.display='flex'; actions.style.gap='6px';
+      const chatBtn = document.createElement('button'); chatBtn.className='btn ghost'; chatBtn.textContent='Chat'; chatBtn.onclick = (e)=>{ e.stopPropagation(); openChatWith(uid); };
+      const audioBtn = document.createElement('button'); audioBtn.className='btn'; audioBtn.textContent='Audio Call';
+      audioBtn.onclick = (e)=>{ e.stopPropagation(); startCall(uid,'audio'); };
+      const videoBtn = document.createElement('button'); videoBtn.className='btn'; videoBtn.textContent='Video Call';
+      videoBtn.onclick = (e)=>{ e.stopPropagation(); startCall(uid,'video'); };
+      actions.appendChild(chatBtn); actions.appendChild(audioBtn); actions.appendChild(videoBtn);
+      div.appendChild(emoji); div.appendChild(meta); div.appendChild(actions);
+      div.onclick = ()=> openChatWith(uid);
+      return div;
+    }
+
+    // ---------- Search ----------
+    searchBtn.addEventListener('click', searchUsersByName);
+    searchInput.addEventListener('keyup', (e)=>{ if (e.key==='Enter') searchUsersByName(); });
+
+    function searchUsersByName(){
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { renderDiscover(Object.keys(usersCache).filter(uid=>uid!==me.uid).slice(0,30)); return; }
+      const matches = Object.keys(usersCache).filter(uid=>{
+        if (uid===me.uid) return false;
+        const name = (usersCache[uid].name || '').toLowerCase();
+        return name.includes(q);
+      });
+      renderDiscover(matches);
+    }
+
+    function renderDiscover(uids){
+      discoverList.innerHTML = '';
+      if (!uids || uids.length===0) { discoverList.innerHTML = '<div class="muted">No results found.</div>'; return; }
+      uids.forEach(uid=>{
+        const p = usersCache[uid] || {};
+        discoverList.appendChild(makeUserRow(uid,p,true));
+      });
+    }
+
+    // ---------- Chat (basic) ----------
+    function convoId(a,b){ return [a,b].sort().join('_'); }
+    async function openChatWith(uid){
+      if (!me) return alert('Please login');
+      if (uid===me.uid) return alert('Cannot chat with yourself');
+      chatWithUser = { uid, ...(usersCache[uid] || {}) };
+      homePanel.style.display='none'; messagesPanel.style.display='none'; friendsPanel.style.display='none'; profilePanel.style.display='none';
+      chatPanel.style.display='block';
+      chatWith.textContent = (chatWithUser.name || chatWithUser.email || 'User');
+      chatWithSub.textContent = (chatWithUser.email || '');
+      // load messages minimal (not implemented fully here)
+      chatMessages.innerHTML = '<div class="muted">Chat ready. Use call buttons to start audio/video.</div>';
+    }
+
+    sendMsg.addEventListener('click', async ()=>{
+      const text = chatInput.value.trim();
+      if (!text || !me) return;
+      // minimal chat save implementation: store under /messages/{convoId}/messages
+      const id = convoId(me.uid, chatWithUser.uid);
+      await push(ref(db, `messages/${id}/messages`), { from: me.uid, to: chatWithUser.uid, text, ts: Date.now() });
+      chatInput.value = '';
+    });
+
+    // ---------- Friends ----------
+    async function addFriend(uid){ if (!me) return; await set(ref(db, `users/${me.uid}/friends/${uid}`), true); alert('Friend added'); loadFriendsMini(); loadFriendsPanel(); }
+    async function removeFriend(uid){ if (!me) return; await remove(ref(db, `users/${me.uid}/friends/${uid}`)); loadFriendsMini(); loadFriendsPanel(); }
+    async function loadFriendsMini(){ if (!me) return; friendsMini.innerHTML=''; const snap = await get(ref(db, `users/${me.uid}/friends`)); const f = snap.val() || {}; const keys = Object.keys(f); if (keys.length===0){ friendsMini.innerHTML = '<div class="muted">No friends yet.</div>'; return; } keys.slice(0,6).forEach(uid=>{ const p = usersCache[uid]||{}; const el = document.createElement('div'); el.className='user-row'; el.onclick = ()=> openChatWith(uid); const em = document.createElement('div'); em.className='emoji-circle'; em.style.width='40px'; em.style.height='40px'; em.textContent = p.emoji||'😊'; const meta = document.createElement('div'); meta.style.flex='1'; const name = document.createElement('div'); name.style.fontWeight=600; name.textContent = p.name||'Unknown'; meta.appendChild(name); el.appendChild(em); el.appendChild(meta); friendsMini.appendChild(el); }); }
+    async function loadFriendsPanel(){ if (!me) return; friendsList.innerHTML=''; const snap = await get(ref(db, `users/${me.uid}/friends`)); const f = snap.val() || {}; const keys = Object.keys(f); if (keys.length===0){ friendsList.innerHTML = '<div class="muted">No friends yet.</div>'; return; } for (const uid of keys){ const p = usersCache[uid]||{}; const row = makeUserRow(uid,p,false); const rm = document.createElement('button'); rm.className='btn ghost'; rm.textContent='Remove'; rm.onclick = async (e)=>{ e.stopPropagation(); await removeFriend(uid); loadFriendsPanel(); }; row.lastChild.appendChild(rm); friendsList.appendChild(row); } }
+
+    // ---------- Profile ----------
+    function populateProfileUI(){
+      if (!me) return;
+      profileName.value = me.name || '';
+      profileBio.value = me.bio || '';
+      myEmoji.textContent = me.emoji || '😊';
+      emojiGrid.innerHTML = '';
+      EMOJIS.forEach(e=>{
+        const div = document.createElement('div'); div.className='emoji-option'; div.textContent = e;
+        div.style.display='inline-block'; div.style.padding='8px'; div.style.cursor='pointer';
+        div.onclick = ()=>{ document.querySelectorAll('.emoji-option').forEach(n=>n.classList.remove('selected')); div.classList.add('selected'); myEmoji.textContent = e; };
+        emojiGrid.appendChild(div);
+      });
+      populateBlocked();
+    }
+    showEmojiPicker.addEventListener('click', ()=> { emojiPicker.style.display = emojiPicker.style.display === 'none' ? 'block' : 'none'; });
+
+    saveProfile.addEventListener('click', async ()=>{
+      if (!me) return;
+      const name = profileName.value.trim() || me.email.split('@')[0];
+      const bio = profileBio.value.trim();
+      const emoji = myEmoji.textContent || '😊';
+      await update(ref(db, `users/${me.uid}`), { name, bio, emoji });
+      alert('Profile updated');
+      me.name = name; me.bio = bio; me.emoji = emoji;
+      loadFriendsMini(); loadQuickChats(); refreshTopOnline();
+    });
+
+    async function populateBlocked(){
+      if (!me) return;
+      blockedList.innerHTML = '';
+      const snap = await get(ref(db, `users/${me.uid}/blocked`));
+      const blocked = snap.val() || {};
+      const keys = Object.keys(blocked);
+      if (keys.length===0) { blockedList.innerHTML = '<div class="muted">No one blocked.</div>'; return; }
+      for (const uid of keys) {
+        const profile = usersCache[uid] || {};
+        const row = document.createElement('div'); row.className='user-row';
+        const emoji = document.createElement('div'); emoji.className='emoji-circle'; emoji.textContent = profile.emoji||'😊'; emoji.style.width='44px'; emoji.style.height='44px';
+        const meta = document.createElement('div'); meta.style.flex='1'; const name = document.createElement('div'); name.style.fontWeight=600; name.textContent = profile.name || 'Unknown';
+        meta.appendChild(name);
+        const unblock = document.createElement('button'); unblock.className='btn'; unblock.textContent='Unblock';
+        unblock.onclick = async (e)=>{ e.stopPropagation(); await remove(ref(db, `users/${me.uid}/blocked/${uid}`)); await remove(ref(db, `users/${uid}/blockedBy/${me.uid}`)); populateBlocked(); };
+        row.appendChild(emoji); row.appendChild(meta); row.appendChild(unblock);
+        blockedList.appendChild(row);
+      }
+    }
+
+    // ---------- Messages list ----------
+    async function loadMessagesList(){
+      if (!me) return;
+      messagesList.innerHTML = '';
+      const snap = await get(ref(db, `userChats/${me.uid}`));
+      const items = snap.val() || {};
+      const sorted = Object.keys(items || {}).sort((a,b)=> (items[b].lastUpdated||0) - (items[a].lastUpdated||0));
+      if (sorted.length===0) messagesList.innerHTML = '<div class="muted">No chats yet.</div>';
+      for (const id of sorted){
+        const otherUid = items[id].user;
+        const p = usersCache[otherUid] || {};
+        const row = document.createElement('div'); row.className='user-row'; row.onclick = ()=> openChatWith(otherUid);
+        const emoji = document.createElement('div'); emoji.className='emoji-circle'; emoji.textContent = p.emoji||'😊';
+        const meta = document.createElement('div'); meta.style.flex='1'; const name = document.createElement('div'); name.style.fontWeight=600; name.textContent = p.name || 'Unknown';
+        meta.appendChild(name);
+        row.appendChild(emoji); row.appendChild(meta);
+        messagesList.appendChild(row);
+      }
+    }
+
+    async function loadQuickChats(){
+      if (!me) return;
+      quickChats.innerHTML = '';
+      const snap = await get(ref(db, `userChats/${me.uid}`));
+      const items = snap.val() || {};
+      const keys = Object.keys(items || {}).sort((a,b)=> (items[b].lastUpdated||0) - (items[a].lastUpdated||0));
+      if (keys.length===0) quickChats.innerHTML = '<div class="muted">No recent chats.</div>';
+      keys.slice(0,10).forEach(id=>{
+        const other = items[id].user;
+        const p = usersCache[other] || {};
+        const row = document.createElement('div'); row.className='user-row'; row.onclick = ()=> openChatWith(other);
+        const emoji = document.createElement('div'); emoji.className='emoji-circle'; emoji.style.width='44px'; emoji.style.height='44px'; emoji.textContent = p.emoji||'😊';
+        const meta = document.createElement('div'); meta.style.flex='1'; const name = document.createElement('div'); name.style.fontWeight=600; name.textContent = p.name || 'Unknown';
+        meta.appendChild(name);
+        row.appendChild(emoji); row.appendChild(meta);
+        quickChats.appendChild(row);
+      });
+    }
+
+    // ---------- CALLING (WebRTC signalling via Realtime DB) ----------
+    // Utility to create a call reference path
+    function makeCallId(a,b){ return [a,b].sort().join('_') + '_call_' + Date.now(); }
+
+    // startCall: create offer and write to /calls/{callId}
+    async function startCall(targetUid, mode = 'audio'){ // mode: 'audio' or 'video'
+      if (!me) return alert('Please login');
+      if (!targetUid) return alert('No target selected');
+      if (!confirm(`Start ${mode} call with ${usersCache[targetUid]?.name || targetUid}?`)) return;
+
+      // prepare local media
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia(mode==='video' ? { audio:true, video:true } : { audio:true, video:false });
+      } catch (e) {
+        alert('Could not get media: ' + e.message);
+        return;
+      }
+      localVideoEl.srcObject = localStream;
+      localVideoEl.style.display = mode==='video' ? 'block' : 'none';
+      remoteVideoEl.style.display = 'none';
+
+      // create peer connection
+      pc = new RTCPeerConnection();
+
+      // add local tracks
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+      // create remote stream holder
+      remoteStream = new MediaStream();
+      remoteVideoEl.srcObject = remoteStream;
+
+      pc.ontrack = (ev) => {
+        ev.streams[0].getTracks().forEach(t => remoteStream.addTrack(t));
+        remoteVideoEl.style.display = 'block';
+      };
+
+      // ICE candidates: write to db
+      pc.onicecandidate = (event) => {
+        if (!event.candidate) return;
+        if (!currentCallRef) return;
+        push(ref(db, `calls/${currentCallId}/ice/${me.uid}`), event.candidate.toJSON());
+      };
+
+      // create data on calls node
+      currentCallId = makeCallId(me.uid, targetUid);
+      currentCallRef = ref(db, `calls/${currentCallId}`);
+
+      // write initial call object with offer later
+      // set up listener for answer and remote ICE
+      onValue(currentCallRef, async snapshot => {
+        const val = snapshot.val();
+        if (!val) return;
+        // if there's an answer and we haven't set remote description yet
+        if (val.answer && val.answer.sdp && pc && pc.signalingState !== 'stable') {
+          try {
+            await pc.setRemoteDescription(val.answer);
+            console.log('Remote answer set');
+          } catch(e){ console.error('setRemoteDescription error', e); }
+        }
+      });
+
+      // listen for ICE candidates from other
+      onValue(ref(db, `calls/${currentCallId}/ice`), snap => {
+        const iceBucket = snap.val() || {};
+        Object.keys(iceBucket).forEach(senderUid => {
+          if (senderUid === me.uid) return;
+          const group = iceBucket[senderUid] || {};
+          Object.keys(group).forEach(k => {
+            const cand = group[k];
+            try {
+              pc.addIceCandidate(new RTCIceCandidate(cand));
+            } catch(e){ console.warn('addIceCandidate error', e); }
+            // remove after adding to avoid duplicates
+            remove(ref(db, `calls/${currentCallId}/ice/${senderUid}/${k}`));
+          });
+        });
+      });
+
+      // create offer
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      // write offer to DB and mark as 'ringing'
+      await set(currentCallRef, {
+        from: me.uid,
+        to: targetUid,
+        type: mode,
+        state: 'offer',
+        offer: { type: offer.type, sdp: offer.sdp },
+        ts: Date.now()
+      });
+
+      hangupBtn.style.display = 'inline-block';
+      startAudioBtn.disabled = startVideoBtn.disabled = true;
+
+      // notify callee by writing a small notify node they can watch (or they'll see call in calls/ path)
+      // Callee will be listening to 'calls' node and see new offers.
+
+      // monitor call state changes (e.g., rejected)
+      onValue(currentCallRef, snap => {
+        const v = snap.val();
+        if (!v) return;
+        if (v.state === 'rejected') {
+          alert('Call rejected');
+          cleanupCall();
+        }
+      });
+    }
+
+    // Incoming call watcher: watch calls node for any new calls where to==me.uid
+    onValue(ref(db, 'calls'), snapshot => {
+      const calls = snapshot.val() || {};
+      Object.keys(calls).forEach(callId => {
+        const call = calls[callId];
+        if (!call) return;
+        if (call.to === (me && me.uid) && call.state === 'offer') {
+          // incoming offer for me
+          handleIncomingCall(callId, call);
+        }
+      });
+    });
+
+    // Handle incoming call: prompt user to accept/reject; if accept create answer
+    async function handleIncomingCall(callId, callObj){
+      if (!me) return;
+      // if already in a call, auto-reject
+      if (pc) {
+        await update(ref(db, `calls/${callId}`), { state: 'rejected', reason: 'Busy' });
+        return;
+      }
+      const callerUid = callObj.from;
+      const pretty = usersCache[callerUid] ? usersCache[callerUid].name : callerUid;
+      const accept = confirm(`${pretty} is calling you (${callObj.type}). Accept? (OK=Accept, Cancel=Reject)`);
+      if (!accept) {
+        await update(ref(db, `calls/${callId}`), { state:'rejected' });
+        return;
+      }
+
+      // get media
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia(callObj.type==='video' ? { audio:true, video:true } : { audio:true, video:false });
+      } catch(e){ alert('Could not get media: ' + e.message); await update(ref(db, `calls/${callId}`), { state:'rejected' }); return; }
+
+      localVideoEl.srcObject = localStream;
+      localVideoEl.style.display = callObj.type==='video' ? 'block' : 'none';
+
+      pc = new RTCPeerConnection();
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+      remoteStream = new MediaStream();
+      remoteVideoEl.srcObject = remoteStream;
+      pc.ontrack = (ev)=> { ev.streams[0].getTracks().forEach(t=>remoteStream.addTrack(t)); remoteVideoEl.style.display = 'block'; };
+
+      pc.onicecandidate = (event) => {
+        if (!event.candidate) return;
+        push(ref(db, `calls/${callId}/ice/${me.uid}`), event.candidate.toJSON());
+      };
+
+      // set remote desc with offer
+      try {
+        await pc.setRemoteDescription(callObj.offer);
+      } catch(e){ console.error('setRemoteDescription error', e); }
+
+      // create answer
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      // write answer back
+      await update(ref(db, `calls/${callId}`), { answer: { type: answer.type, sdp: answer.sdp }, state: 'answered', tsAnswer: Date.now() });
+
+      // listen for remote ICE candidates
+      onValue(ref(db, `calls/${callId}/ice`), snap => {
+        const iceBucket = snap.val() || {};
+        Object.keys(iceBucket).forEach(senderUid => {
+          if (senderUid === me.uid) return;
+          const group = iceBucket[senderUid] || {};
+          Object.keys(group).forEach(k => {
+            const cand = group[k];
+            try { pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e){ console.warn('addIceCandidate error', e); }
+            remove(ref(db, `calls/${callId}/ice/${senderUid}/${k}`));
+          });
+        });
+      });
+
+      // store current call refs for hangup
+      currentCallId = callId;
+      currentCallRef = ref(db, `calls/${callId}`);
+      hangupBtn.style.display = 'inline-block';
+      startAudioBtn.disabled = startVideoBtn.disabled = true;
+
+      // Optionally update UI to show active call
+      alert('Call connected — see video area (if video).');
+
+      // monitor call end or rejected by other
+      onValue(currentCallRef, async snap => {
+        const v = snap.val() || {};
+        if (v.state === 'ended' || v.state === 'rejected') {
+          cleanupCall();
+        }
+      });
+    }
+
+    // hangup / cleanup
+    async function hangup(){
+      if (!currentCallId) return;
+      try {
+        await update(ref(db, `calls/${currentCallId}`), { state:'ended', endedAt: Date.now() });
+      } catch(e){ console.warn(e); }
+      cleanupCall();
+    }
+
+    function cleanupCall(){
+      if (pc) { pc.getSenders().forEach(s=>{ try{ pc.removeTrack(s); }catch(e){} }); pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+      if (remoteStream) { remoteStream.getTracks().forEach(t=>t.stop()); remoteStream = null; }
+      localVideoEl.srcObject = null; remoteVideoEl.srcObject = null;
+      localVideoEl.style.display = 'none'; remoteVideoEl.style.display = 'none';
+      currentCallId = null; currentCallRef = null;
+      hangupBtn.style.display = 'none';
+      startAudioBtn.disabled = startVideoBtn.disabled = false;
+    }
+
+    hangupBtn.addEventListener('click', hangup);
+
+    // start audio/video buttons in chat control (they initiate call to chatWithUser)
+    startAudioBtn.addEventListener('click', ()=> {
+      if (!chatWithUser) return alert('Open a chat with someone to call');
+      startCall(chatWithUser.uid, 'audio');
+    });
+    startVideoBtn.addEventListener('click', ()=> {
+      if (!chatWithUser) return alert('Open a chat with someone to call');
+      startCall(chatWithUser.uid, 'video');
+    });
+
+    // Also allow calling directly from discover/online user buttons (handled in makeUserRow)
+
+    // Basic UI nav
+    $('nav-home').addEventListener('click', ()=> switchTo('home'));
+    $('nav-messages').addEventListener('click', ()=> switchTo('messages'));
+    $('nav-friends').addEventListener('click', ()=> switchTo('friends'));
+    $('nav-profile').addEventListener('click', ()=> switchTo('profile'));
+    $('go-profile').addEventListener('click', ()=> switchTo('profile'));
+
+    function switchTo(name){
+      ['home','messages','friends','profile'].forEach(n=> $('nav-' + n).classList.remove('active'));
+      $('nav-' + name).classList.add('active');
+      homePanel.style.display = name==='home' ? 'block' : 'none';
+      messagesPanel.style.display = name==='messages' ? 'block' : 'none';
+      friendsPanel.style.display = name==='friends' ? 'block' : 'none';
+      profilePanel.style.display = name==='profile' ? 'block' : 'none';
+      chatPanel.style.display = 'none';
+      if (name==='messages') loadMessagesList();
+      if (name==='friends') loadFriendsPanel();
+      if (name==='profile') populateProfileUI();
+    }
+
+    // ---------- initializations ----------
+    (function init(){
+      // wire some simple handlers already used elsewhere
+      // e.g., initial empty discover
+      renderDiscover([]);
+      // ensure emoji grid built even if not signed in
+      emojiGrid.innerHTML = '';
+      EMOJIS.forEach(e=>{ const div = document.createElement('div'); div.className='emoji-option'; div.style.display='inline-block'; div.style.padding='8px'; div.style.cursor='pointer'; div.textContent = e; div.onclick = ()=>{ document.querySelectorAll('.emoji-option').forEach(n=>n.classList.remove('selected')); div.classList.add('selected'); myEmoji.textContent = e; }; emojiGrid.appendChild(div); });
+    })();
+
+    // expose small debug
+    window.__cupidate = { auth, db, getMe: ()=>me, usersCache: ()=>usersCache };
+  </script>
+</body>
+</html>
